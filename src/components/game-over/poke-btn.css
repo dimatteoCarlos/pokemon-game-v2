@@ -7,7 +7,14 @@
 
   outline: none;
   border: none;
+  background: none;
+  padding: 0;
   cursor: pointer;
+}
+
+.poke__btn:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.2rem;
 }
 
 .pokeball__btn {
