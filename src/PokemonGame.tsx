@@ -37,6 +37,8 @@ function PokemonGame() {
 
   // Minimal state: ids already matched. Everything else is derived from it and the round
   const [solved, setSolved] = useState<Set<number>>(() => new Set());
+  // Card picked with a tap/click/keyboard (touch screens cannot use HTML5 drag & drop)
+  const [selected, setSelected] = useState<number | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState(feedbackMsgOptions.initial);
   const feedbackTimer = useRef<number>();
 
@@ -49,6 +51,7 @@ function PokemonGame() {
   // New round (new level or retry): clear the matches. Functional form avoids a useless render
   useEffect(() => {
     setSolved((s) => (s.size === 0 ? s : new Set()));
+    setSelected(null);
   }, [cards]);
 
   // Remember the level once the round is won
@@ -71,6 +74,25 @@ function PokemonGame() {
     );
   }
 
+  // Single place with the game rule: used by drag & drop, tap and keyboard
+  function resolve(draggedId: number, targetId: number) {
+    if (draggedId === targetId) {
+      setSolved((s) => new Set(s).add(targetId));
+      showFeedback(feedbackMsgOptions.success);
+    } else {
+      showFeedback(feedbackMsgOptions.fail);
+    }
+    setSelected(null);
+  }
+
+  // Makes non-button elements behave like buttons for the keyboard (Enter / Space)
+  function onActivateKey(e: React.KeyboardEvent<HTMLElement>, action: () => void) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      action();
+    }
+  }
+
   // The dragged id travels inside the drag event: no intermediate state needed
   function handleDragStart(e: React.DragEvent<HTMLElement>, id: number) {
     e.dataTransfer.setData('text/plain', String(id));
@@ -83,14 +105,7 @@ function PokemonGame() {
 
   function handleDragDrop(e: React.DragEvent<HTMLElement>, targetId: number) {
     e.preventDefault();
-    const draggedId = Number(e.dataTransfer.getData('text/plain'));
-
-    if (draggedId === targetId) {
-      setSolved((s) => new Set(s).add(targetId));
-      showFeedback(feedbackMsgOptions.success);
-    } else {
-      showFeedback(feedbackMsgOptions.fail);
-    }
+    resolve(Number(e.dataTransfer.getData('text/plain')), targetId);
   }
 
   //Render zone **********************
@@ -129,16 +144,23 @@ function PokemonGame() {
         <div className='draggable__elements__container'>
           {cards.map((c) => {
             const isSolved = solved.has(c.id);
+            const isSelected = selected === c.id;
+            const toggleSelect = () => setSelected(isSelected ? null : c.id);
             return (
               <div className='character__img__container' key={c.id}>
                 <img
                   src={c.img}
                   alt={c.name}
                   draggable={!isSolved}
+                  role='button'
+                  tabIndex={isSolved ? -1 : 0}
+                  aria-pressed={isSelected}
                   className={`character__img character__img--draggable ${
                     isSolved ? 'hidden' : 'visible'
-                  }`}
+                  }${isSelected ? ' selected' : ''}`}
                   onDragStart={(e) => handleDragStart(e, c.id)}
+                  onClick={toggleSelect}
+                  onKeyDown={(e) => onActivateKey(e, toggleSelect)}
                 />
                 <div className={`helpName ${isSolved ? 'hidden' : 'visible'}`}>
                   {c.name}
@@ -157,8 +179,14 @@ function PokemonGame() {
               <div
                 className='character__img__container character__img__container--droppable'
                 key={c.id}
+                role='button'
+                tabIndex={isSolved ? -1 : 0}
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDragDrop(e, c.id)}
+                onClick={() => selected !== null && resolve(selected, c.id)}
+                onKeyDown={(e) =>
+                  onActivateKey(e, () => selected !== null && resolve(selected, c.id))
+                }
               >
                 <img
                   src={c.img}

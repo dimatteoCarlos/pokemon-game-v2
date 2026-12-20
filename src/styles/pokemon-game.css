@@ -189,4 +189,15 @@ p {
   }
 }
 
+/* Card picked by tap / click / keyboard */
+.character__img--draggable.selected {
+  outline: 0.2rem solid #ffd400;
+  outline-offset: 0.1rem;
+  border-radius: 0.5rem;
+}
 
+.character__img--draggable:focus-visible,
+.character__img__container--droppable:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.1rem;
+}
