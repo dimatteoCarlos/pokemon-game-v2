@@ -7,7 +7,7 @@
 /* Animations */
 @keyframes slideInLeft {
   from {
-    transform: translateX(-20rem);
+    transform: translateX(-60%);
   }
 
   to {
@@ -22,7 +22,7 @@
 
 @keyframes slideInRight {
   from {
-    transform: translateX(20rem);
+    transform: translateX(60%);
   }
 
   to {
@@ -89,4 +89,11 @@
 
 .bounce {
   animation-name: bounce;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate,
+  .character__img {
+    animation: none !important;
+  }
 }

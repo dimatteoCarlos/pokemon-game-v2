@@ -1,12 +1,13 @@
 .range__slider__container {
-  width: 16rem;
+  width: min(90%, 24rem);
+  padding-block: 1rem; /* room for the 44px thumb so it does not cover the title */
 }
 
 .range__slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 0.525rem;
+  height: 0.75rem;
   border-radius: 5px;
   background: #d3d3d3;
   outline: none;
@@ -22,9 +23,10 @@
 .range__slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2.75rem; /* about 44px: comfortable touch target */
+  height: 2.75rem;
   border: 0;
+  margin-top: -1rem; /* centers the bigger thumb on the track */
   background: url('/pokeball3d.jpg') no-repeat center/cover;
   border-radius: 50%;
   cursor: grabbing;
@@ -33,8 +35,8 @@
 .range__slider::-moz-range-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2.75rem; /* about 44px: comfortable touch target */
+  height: 2.75rem;
   border: 0;
   background: url('/pokeball3d.jpg') no-repeat center/cover;
 
@@ -43,6 +45,6 @@
 }
 
 .rangeSlider__value {
-  font-size: 0.76rem;
+  font-size: var(--fs-base);
   text-align: center;
 }

@@ -2,10 +2,9 @@
   margin: 0;
   padding: 0;
   gap: 0;
-  height:100% svh
 }
 .gameOver__message {
-  font-size: 2rem;
+  font-size: clamp(1rem, 5vw, 2rem);
   text-align: center;
   color: white;
   font-weight: bold;

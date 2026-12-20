@@ -1,3 +1,11 @@
+/* Fluid sizes: clamp(min, preferred, max) adapts continuously, no jumps */
+:root {
+  --card: clamp(4.5rem, 22vw, 7.5rem); /* 5 per row on phones, grows on desktop */
+  --gap: clamp(0.5rem, 2vw, 1.25rem);
+  --fs-name: clamp(0.5rem, 1.9vw, 0.7rem); /* readable names, sized so 10 letters fit a card */
+  --fs-base: clamp(0.65rem, 2.6vw, 0.9rem);
+}
+
 *,
 *::before,
 *::after {
@@ -6,11 +14,32 @@
   padding: 0;
 }
 
+/* Page layout: #root fills the viewport so the footer sits at the bottom without overlapping */
+html,
+body {
+  min-height: 100svh;
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
 h1,
 h2,
 p {
   margin: 1rem;
 }
+
+h1.title,
+h2.title {
+  font-size: clamp(1rem, 5vw, 2rem);
+  text-align: center;
+  text-wrap: balance;
+  margin: 0.5rem;
+}
+
 .msg__container {
   display: block;
   text-align: center;
@@ -19,12 +48,16 @@ p {
 .main__container {
   margin: 0 auto;
   width: 100%;
-  height: 100%;
+  flex: 1 0 auto;
+  padding-bottom: 1rem;
 
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
+
+  /* Entry animations must not create horizontal scroll */
+  overflow-x: clip;
 }
 
 .draggable__elements__container,
@@ -32,25 +65,26 @@ p {
   display: flex;
   flex-wrap: wrap;
 
-  justify-content: space-around;
+  justify-content: center;
   align-items: center;
 
-  min-width: 16rem;
-  height: 100%;
+  width: min(100%, 60rem);
+  min-width: 0;
 
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  margin: 0 1rem 1.5rem 0;
+  gap: var(--gap);
+  margin: 0 auto 1.5rem;
+  padding-inline: 0.5rem;
 }
 
-.character__img__container {
+.character__img__container,
+.character__img__container--droppable {
   display: inline-block;
   text-align: center;
 
-  min-width: 6rem;
-  min-height: 6rem;
-  width: 6.5rem;
-  height: 6.5rem;
+  width: var(--card);
+  height: var(--card);
+  min-width: 0;
+  min-height: 0;
 
   position: relative;
 }
@@ -60,9 +94,6 @@ p {
   width: 100%;
   height: 100%;
   cursor: pointer;
-}
-
-.character__img {
   animation: fade 1s ease-in both;
 }
 
@@ -73,17 +104,6 @@ p {
 .character__img--draggable.hidden,
 .character__img--droppable.hidden {
   visibility: hidden;
-}
-.character__img__container--droppable {
-  display: inline-block;
-  text-align: center;
-
-  min-width: 6rem;
-  min-height: 6rem;
-  width: 6.5rem;
-  height: 6.5rem;
-
-  position: relative;
 }
 
 .character__img__container--droppable img {
@@ -98,44 +118,39 @@ p {
 }
 
 .character_name__container {
-  min-width: 5rem;
-  min-height: 5rem;
-  height: 6.5rem;
-  width: 6.5;
+  min-width: 0;
+  min-height: 0;
+  width: var(--card);
+  height: var(--card);
   position: absolute;
   top: 0px;
   left: 0px;
   z-index: 10;
-
-
-
-
 }
 
 .character__name {
-  border: 3px dashed brown;
-  padding: 0 0.25rem;
+  border: 2px dashed brown;
+  padding: 0;
 
-  font-size: 0.55rem;
+  font-size: var(--fs-name);
   color: black;
-  letter-spacing: 1px;
-  line-height: 1rem;
+  letter-spacing: 0;
+  line-height: 1.3;
 
-  width: max-content;
-  min-width: 6rem;
+  width: 100%;
+  min-width: 0;
   height: 90%;
+  margin: 0;
 
+  word-break: break-word;
   text-transform: capitalize;
 
   text-align: center;
   place-content: center center;
-
-  /* border:10px solid red; */
- 
 }
 
 .character__name--droppable.hidden {
-  height: 8rem;
+  height: calc(var(--card) * 1.2);
   z-index: -1;
   color: rgba(244, 244, 244, 0.25);
   border: none;
@@ -143,32 +158,37 @@ p {
 }
 
 .character__name:hover {
-  color: rgb(3, 121, 21);
   color: rgb(209, 26, 26);
 }
 
 .feedback {
   text-align: center;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   color: white;
   margin-top: 1rem;
 }
 
 .helpName {
-  font-size: 0.5rem;
+  font-size: var(--fs-name);
   padding-right: 10px;
   margin-bottom: 1rem;
   color: transparent;
 }
 
-.helpName:hover {
-  font-size: 0.5rem;
-  padding-right: 10px;
-  margin-bottom: 1rem;
-  color: rgba(5, 4, 4, 0.7);
+/* Hint by hover only where hover exists (mouse) */
+@media (hover: hover) {
+  .helpName:hover {
+    color: rgba(5, 4, 4, 0.7);
+    display: block;
+    visibility: visible;
+  }
+}
 
-  display: block;
-  visibility: visible;
+/* On touch screens the hint shows for the selected card */
+@media (hover: none) {
+  .character__img--draggable.selected + .helpName {
+    color: rgba(5, 4, 4, 0.7);
+  }
 }
 
 .helpName.hidden {
@@ -178,10 +198,6 @@ p {
 @keyframes fade {
   0% {
     scale: 0;
-  }
-
-  50% {
-    scale: 0.65;
   }
 
   50% {
@@ -200,4 +216,31 @@ p {
 .character__img__container--droppable:focus-visible {
   outline: 0.2rem solid #fff;
   outline-offset: 0.1rem;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --card: clamp(5.5rem, 14vw, 7.5rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --card: 7.5rem;
+    --fs-name: 0.7rem;
+  }
+  .main__container {
+    padding-top: 1rem;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .main__container {
+    padding-bottom: 2rem;
+  }
+  h1,
+  h2 {
+    margin: 0.25rem;
+    font-size: 1rem;
+  }
 }

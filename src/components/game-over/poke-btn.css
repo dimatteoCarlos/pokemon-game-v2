@@ -19,8 +19,8 @@
 
 .pokeball__btn {
   border-radius: 50%;
-  width: 3rem;
-  height: 3rem;
+  width: clamp(3rem, 12vw, 4.5rem); /* at least 48px to tap */
+  height: clamp(3rem, 12vw, 4.5rem);
   text-align: center;
   display: inline-block;
   cursor: pointer;

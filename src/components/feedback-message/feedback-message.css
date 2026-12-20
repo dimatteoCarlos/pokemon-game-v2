@@ -1,11 +1,13 @@
 .msg__container {
   width: 100%;
-  position: sticky;
-  margin-top: 2rem;
-  bottom: 2rem;
-  position: absolute;
+  position: sticky; /* stays visible at the bottom without covering the cards */
+  bottom: 0.5rem;
+  margin: 0;
+  z-index: 20;
 }
 .feedback__message {
   color: white;
   text-align: center;
+  font-size: var(--fs-base);
+  text-shadow: 0 1px 2px #000;
 }
