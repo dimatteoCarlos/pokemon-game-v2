@@ -1,238 +1,97 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Title from './components/Title';
 import RangeInputSlider from './components/range-input-slider/RangeInputSlider';
 import GameOver from './components/game-over/GameOver';
 import FeedbackMsg from './components/feedback-message/FeedbackMessage.tsx';
-import { rndNumArrayGen } from './utilities/utilities.ts';
-import { rangeLevelFn, LEVEL_MIN } from './utilities/utilities.ts';
-import { useDebouncedValue } from './hooks/useDebouncedValue.ts';
-import './styles/pokemon-game.css';
 import Footer from './components/footer/Footer.tsx';
+import { usePokemonRound } from './hooks/usePokemonRound.ts';
+import { useDebouncedValue } from './hooks/useDebouncedValue.ts';
+import {
+  LEVEL_MAX,
+  LEVEL_MIN,
+  LEVEL_STEP,
+  readStoredLevel,
+  shuffle,
+} from './utilities/utilities.ts';
+import type { CardType } from './types.ts';
+import './styles/pokemon-game.css';
 import './styles/animations.css';
 
-const animationUtilities = ['slideInLeft', 'slideInRight', 'rotate','rotateL', 'bounce'];
-
-//set values ----------------
-const CARDS: number = 10,
-  MINCARD: number = 1,
-  MAXCARD: number = 1000,
-  STEP: number = 3;
-
-//fetch config parameters-----------
-
-const URLBASE = 'https://pokeapi.co/api/v2/pokemon/';
-const FETCH_OPTIONS = {
-  header: { 'Content/type': 'application/json;chartset=utf-8' },
-};
-
-const options = { method: 'GET' };
-
-//----------------
+const CARDS = 10;
 const title = 'Guess the Pokemon';
 const subTitle = 'Drag and Drop the pokemon';
-let points = 0;
 const feedbackMsgOptions = {
   success: 'Great!',
   fail: 'Oops! try again!',
   initial: '',
 };
-
 const gameoverMsg = 'You Win!';
-//-----------------------------------
-//get your last level played
-function localStoredLevel() {
-  const storedLevel = window.localStorage.getItem('lastLevelPlayed');
-  if (storedLevel !== undefined && storedLevel) {
-    const levelMsg = `Your last level played was: ${storedLevel} : ${rangeLevelFn(
-      +storedLevel
-    )}`;
+// Stable reference for "no cards yet", so memos and effects do not re-run on every render
+const NO_CARDS: CardType[] = [];
 
-    console.warn(levelMsg);
-
-    return { level: storedLevel, levelMsg: levelMsg };
-  } else {
-    return null;
-  }
-}
-//----------------
-const initialLevel = localStoredLevel()
-  ? Number(localStoredLevel()?.level)
-  : 10;
-
-type DataType = {
-  id: string;
-  name: string;
-  itemStatus: boolean | null | undefined;
-  characterUrlImg?: string;
-
-  sprites: {
-    other: {
-      ['official-artwork']: { front_default: string };
-    };
-  };
-};
-
-//-----------------
-const initialDataList: DataType[] = [
-  {
-    id: '',
-    name: '',
-    itemStatus: false,
-
-    sprites: {
-      other: {
-        ['official-artwork']: { front_default: '' },
-      },
-    },
-
-    characterUrlImg: '',
-  },
-];
-
-//----------------------------------
 function PokemonGame() {
-  //set state variables
-  const [level, setLevel] = useState<number>(initialLevel);
-
-  let [dataList, setDataList] = useState<DataType[]>(initialDataList);
-
-  const [charactersName, setCharactersName] = useState<
-    Array<{
-      id: string;
-      name: string;
-      characterUrlImg: string;
-      itemStatus: boolean;
-    }>
-  >([{ id: '', name: '', characterUrlImg: '', itemStatus: false }]);
-
-  const [draggedNodeData, setDraggedNodeData] = useState<null | string>(null);
-
-  const [droppableNodeData, setDroppableNodeData] = useState<null | string>('');
-
-  const [feedbackMsg, setFeedbackMsg] = useState(feedbackMsgOptions.initial);
-
-  const [isGameover, setIsGameover] = useState<boolean>(false);
-
+  // The slider moves `level`; the round is fetched with its debounced copy
+  const [level, setLevel] = useState(readStoredLevel);
   const debouncedLevel = useDebouncedValue(level);
+  const round = usePokemonRound(debouncedLevel, CARDS);
 
-  //variable-------------------------
+  // Minimal state: ids already matched. Everything else is derived from it and the round
+  const [solved, setSolved] = useState<Set<number>>(() => new Set());
+  const [feedbackMsg, setFeedbackMsg] = useState(feedbackMsgOptions.initial);
+  const feedbackTimer = useRef<number>();
 
-  //Handling functions
-  function handleDragStart(e: React.DragEvent<HTMLElement>, name: string) {
-    e.dataTransfer.setData('text/plain', e.currentTarget.id);
+  const cards = round.status === 'ready' ? round.cards : NO_CARDS;
+  // Names list shuffled once per round, not on every render
+  const targets = useMemo(() => shuffle(cards), [cards]);
+  const points = solved.size;
+  const isGameover = cards.length > 0 && points === cards.length;
 
-    setDraggedNodeData(e.dataTransfer.getData('text'));
-
-    console.log(name);
-  }
-  //-----------------------------
-
-  function handleDragOver(e: React.DragEvent<HTMLElement>, id: string) {
-    e.preventDefault();
-
-    setDroppableNodeData(id);
-  }
-  /*****************************/
-  function handleDragDrop(e: React.DragEvent<HTMLElement>) {
-    e.preventDefault();
-
-    if (draggedNodeData === droppableNodeData) {
-      //draggable elements nodes
-      setDataList((dataList) =>
-        dataList.map((item, _) => {
-          return item.id == draggedNodeData
-            ? { ...item, itemStatus: false }
-            : item;
-        })
-      );
-      //droppable elements nodes
-      setCharactersName((charactersName) =>
-        charactersName.map((item, _) => {
-          return item.id == droppableNodeData
-            ? { ...item, itemStatus: true }
-            : item;
-        })
-      );
-
-      //------------------------------
-      setFeedbackMsg(feedbackMsgOptions.success);
-      points++;
-
-      if (points >= CARDS) {
-        setIsGameover(true);
-        localStorage.setItem('lastLevelPlayed', JSON.stringify(level));
-      }
-    } else {
-      setFeedbackMsg(feedbackMsgOptions.fail);
-    }
-
-    setTimeout(() => {
-      setFeedbackMsg(feedbackMsgOptions.initial);
-    }, 2000);
-  }
-  //=========================================
+  // New round (new level or retry): clear the matches. Functional form avoids a useless render
   useEffect(() => {
-    //generate a random numbers array---
+    setSolved((s) => (s.size === 0 ? s : new Set()));
+  }, [cards]);
 
-    const randomNumbersArray = rndNumArrayGen(CARDS, debouncedLevel, MINCARD);
-    const arrayLen = randomNumbersArray.length;
-
-    //fetch function------------------------
-    async function getPokemonData(url: string) {
-      try {
-        const response = await fetch(url, { ...FETCH_OPTIONS, ...options });
-
-        if (!response.ok) {
-          const errMsg = `Something went wrong!.Status: ${response.status}`;
-
-          throw new Error(errMsg);
-        }
-
-        let data = await response.json();
-
-        data = { ...data, itemStatus: true };
-
-        dataArray = [...dataArray, data];
-
-        dataNamesArray = [
-          ...dataNamesArray,
-          {
-            id: data.id.toString(),
-            name: data.name.toString().trim().toLowerCase(),
-            characterUrlImg:
-              data.sprites.other['official-artwork'].front_default,
-            itemStatus: false,
-          },
-        ];
-      } catch (error) {
-        console.log(error);
-      }
-
-      setDataList(dataArray);
-
-      setCharactersName(
-        dataNamesArray.sort(() => Math.random() - 0.5).reverse() //shuffled
-      );
+  // Remember the level once the round is won
+  useEffect(() => {
+    if (isGameover) {
+      localStorage.setItem('lastLevelPlayed', String(debouncedLevel));
     }
+  }, [isGameover, debouncedLevel]);
 
-    //Logic Flow starts here ***********************/
+  // Do not leave the feedback timer running after unmount
+  useEffect(() => () => window.clearTimeout(feedbackTimer.current), []);
 
-    let dataArray: Array<DataType> = [],
-      dataNamesArray: {
-        id: string;
-        name: string;
-        characterUrlImg: string;
-        itemStatus: boolean;
-      }[] = [];
+  function showFeedback(msg: string) {
+    // Restart the countdown instead of letting old timers overlap
+    window.clearTimeout(feedbackTimer.current);
+    setFeedbackMsg(msg);
+    feedbackTimer.current = window.setTimeout(
+      () => setFeedbackMsg(feedbackMsgOptions.initial),
+      2000
+    );
+  }
 
-    for (let i = 0; i < arrayLen; i++) {
-      const characterId = randomNumbersArray[i];
+  // The dragged id travels inside the drag event: no intermediate state needed
+  function handleDragStart(e: React.DragEvent<HTMLElement>, id: number) {
+    e.dataTransfer.setData('text/plain', String(id));
+  }
 
-      const url = `${URLBASE + characterId}`;
+  // preventDefault is required to allow dropping on this element
+  function handleDragOver(e: React.DragEvent<HTMLElement>) {
+    e.preventDefault();
+  }
 
-      getPokemonData(url);
+  function handleDragDrop(e: React.DragEvent<HTMLElement>, targetId: number) {
+    e.preventDefault();
+    const draggedId = Number(e.dataTransfer.getData('text/plain'));
+
+    if (draggedId === targetId) {
+      setSolved((s) => new Set(s).add(targetId));
+      showFeedback(feedbackMsgOptions.success);
+    } else {
+      showFeedback(feedbackMsgOptions.fail);
     }
-  }, [debouncedLevel]);
+  }
 
   //Render zone **********************
   return (
@@ -247,114 +106,75 @@ function PokemonGame() {
             level={level}
             setLevel={setLevel}
             min={LEVEL_MIN}
-            max={MAXCARD}
-            step={STEP}
+            max={LEVEL_MAX}
+            step={LEVEL_STEP}
           />
         )}
 
         {isGameover && (
-          <GameOver setGameover={setIsGameover} gameoverMsg={gameoverMsg} />
+          <GameOver onRestart={round.restart} gameoverMsg={gameoverMsg} />
+        )}
+
+        {round.status === 'loading' && <p className='feedback'>Loading...</p>}
+
+        {round.status === 'error' && (
+          <>
+            <p className='feedback'>{round.message}</p>
+            <button type='button' onClick={round.restart}>
+              Retry
+            </button>
+          </>
         )}
 
         <div className='draggable__elements__container'>
-          {dataList &&
-            dataList.map((character, ind) => {
-              const {
-                id,
-                name,
-                sprites: {
-                  other: {
-                    ['official-artwork']: { front_default: characterUrlImg },
-                  },
-                },
-                itemStatus,
-              } = character;
-
-              return (
-                <div
-                  className='character__img__container'
-                  key={`${ind}_${id}`}
-                  id={id}
-                >
-                  {id && (
-                    <>
-                      <img
-                        src={characterUrlImg}
-                        alt={`img_${name}`}
-                        id={id}
-                        draggable={itemStatus!}
-                        className={`
-                      character__img character__img--draggable ${
-                        itemStatus ? 'visible' : 'hidden'
-                      }
-                      
-                      `}
-                        onDragStart={(e) => handleDragStart(e, name)}
-                      />
-
-                      <div
-                        draggable
-                        className={`helpName   ${
-                          itemStatus ? 'visible' : 'hidden'
-                        }`}
-                      >
-                        {name}
-                      </div>
-                    </>
-                  )}
+          {cards.map((c) => {
+            const isSolved = solved.has(c.id);
+            return (
+              <div className='character__img__container' key={c.id}>
+                <img
+                  src={c.img}
+                  alt={c.name}
+                  draggable={!isSolved}
+                  className={`character__img character__img--draggable ${
+                    isSolved ? 'hidden' : 'visible'
+                  }`}
+                  onDragStart={(e) => handleDragStart(e, c.id)}
+                />
+                <div className={`helpName ${isSolved ? 'hidden' : 'visible'}`}>
+                  {c.name}
                 </div>
-              );
-            })}
+              </div>
+            );
+          })}
         </div>
+
         <Title title={subTitle} />
 
         <div className='droppable__elements__container'>
-          {charactersName.map((character, _) => {
-            const { id, name, characterUrlImg, itemStatus } = character;
-
+          {targets.map((c) => {
+            const isSolved = solved.has(c.id);
             return (
               <div
-                className='character__img__container character__img__container--droppable 
-              '
-                key={`${id}_${name}`}
+                className='character__img__container character__img__container--droppable'
+                key={c.id}
+                onDragOver={handleDragOver}
+                onDrop={(e) => handleDragDrop(e, c.id)}
               >
                 <img
-                  src={characterUrlImg}
-                  alt={`img_${id}`}
+                  src={c.img}
+                  alt=''
                   draggable={false}
-                  className={`
-                  character__img
-                     character__img--droppable
-                  ${itemStatus ? 'visible' : 'hidden'}
-                  `}
+                  className={`character__img character__img--droppable ${
+                    isSolved ? 'visible' : 'hidden'
+                  }`}
                 />
-
-                <div
-                  className={`character_name__container
-
-                `}
-                >
+                <div className='character_name__container'>
                   <p
-                    className={`
-                    character__name character__name--droppable
-                    ${!itemStatus ? 'visible' : 'hidden'}
-                    animate
-                    ${
-                      points == 0
-                        ? animationUtilities.sort(() => Math.random() - 0.5)[
-                            Math.floor(
-                              Math.random() * animationUtilities.length
-                            )
-                          ]
-                        : ''
-                    }
-                  `}
-                    id={id}
-                    draggable={false}
-                    onDragOver={(e) => handleDragOver(e, id)}
-                    onDrop={(e) => handleDragDrop(e)}
+                    className={`character__name character__name--droppable ${
+                      isSolved ? 'hidden' : 'visible'
+                    } animate ${c.anim}`}
                   >
-                    {name}
+                    {c.name}
                   </p>
                 </div>
               </div>

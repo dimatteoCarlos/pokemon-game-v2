@@ -1,17 +1,9 @@
-import React from 'react';
 import './poke-btn.css';
 
 export type PokeBtnPropType = {
-  setGameover: React.Dispatch<React.SetStateAction<boolean>>;
+  onRestart: () => void;
 };
-const PokeBtn = ({ setGameover }: PokeBtnPropType) => {
-  function handleReload(e: React.MouseEvent<HTMLImageElement, MouseEvent>) {
-    e.preventDefault();
-
-    setGameover(false);
-    window.location.reload();
-  }
-
+const PokeBtn = ({ onRestart }: PokeBtnPropType) => {
   return (
     <>
       <div className='poke__btn'>
@@ -19,7 +11,7 @@ const PokeBtn = ({ setGameover }: PokeBtnPropType) => {
           className='pokeball__btn'
           src='/pokeball_btn.jpg'
           alt='pokeball_btn'
-          onClick={(e) => handleReload(e)}
+          onClick={onRestart}
         />
       </div>
     </>

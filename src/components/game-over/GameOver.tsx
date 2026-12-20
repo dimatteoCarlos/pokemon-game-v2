@@ -3,17 +3,17 @@ import PokeBtn from './PokeBtn';
 import './game-over.css';
 
 export type GameOverPropType = {
-  setGameover: React.Dispatch<React.SetStateAction<boolean>>;
+  onRestart: () => void;
   gameoverMsg:string;
 };
-const GameOver = ({ setGameover, gameoverMsg }: GameOverPropType) => {
+const GameOver = ({ onRestart, gameoverMsg }: GameOverPropType) => {
   
   return (
     <>
       <div className='msg__container__gameOver'>
         <p className='gameOver__message'>{gameoverMsg}</p>
       </div>
-      <PokeBtn setGameover={setGameover} />
+      <PokeBtn onRestart={onRestart} />
     </>
   );
 };
