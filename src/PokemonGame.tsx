@@ -151,6 +151,10 @@ function PokemonGame() {
                 <img
                   src={c.img}
                   alt={c.name}
+                  width={475}
+                  height={475}
+                  loading='lazy'
+                  decoding='async'
                   draggable={!isSolved}
                   role='button'
                   tabIndex={isSolved ? -1 : 0}
@@ -191,6 +195,10 @@ function PokemonGame() {
                 <img
                   src={c.img}
                   alt=''
+                  width={475}
+                  height={475}
+                  loading='lazy'
+                  decoding='async'
                   draggable={false}
                   className={`character__img character__img--droppable ${
                     isSolved ? 'visible' : 'hidden'
