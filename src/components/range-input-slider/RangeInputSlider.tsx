@@ -3,6 +3,7 @@ RangeInputSlider.tsx
 Parent:PokemonGame.tsx
 */
 import { useEffect } from 'react';
+import { rangeLevelFn } from '../../utilities/utilities';
 import './rangeInputSlider.css';
 
 type RangeInpuSliderPropType = {
@@ -14,31 +15,6 @@ type RangeInpuSliderPropType = {
   step: number;
 };
 
-const rangeLevelFn = (
-  level: number
-):
-  | 'Easiest'
-  | 'Easier'
-  | 'Easy'
-  | 'Medium'
-  | 'High'
-  | 'Hard'
-  | 'Hardest'
-  | undefined => {
-  if (level <= 10) {
-    return 'Easiest';
-  }
-  if (level <= 50) {
-    return 'Easier';
-  }
-  if (level <= 150) {
-    return 'Easy';
-  }
-  if (level <= 250) return 'Medium';
-  if (level <= 500) return 'High';
-  if (level <= 750) return 'Hard';
-  if (level > 750) return 'Hardest';
-};
 //Component------------------
 function RangeInputSlider({
   level,

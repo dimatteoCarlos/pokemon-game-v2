@@ -1,44 +1,30 @@
-//------Random Number Generator between maxRndNumber and mninRndNumber------------
-//floor=> +.5, +minRndNumber
+//------ Level (slider) constants ------------
+export const LEVEL_MIN = 10;
+export const LEVEL_MAX = 1000;
+export const LEVEL_STEP = 3;
 
-export function randomNumberGenerator(maxRndNumber = 10, minRndNumber = 1) {
-  return (
-    Math.floor(Math.random() * Math.abs(maxRndNumber - minRndNumber) + 0.5) +
-    minRndNumber * 1
-  );
-}
-
-//-----Generate an Array with non repeated random numbers between max and min range and with size arrLen -----
-export function rndNumArrayGen(
-  arrLen = 10,
-  maxRndNumber = 10,
-  minRndNumber = 1
-) {
-  let randomNumbersArray: number[] = [];
-  //if min value of range is <=0 then is set to 1
-  minRndNumber <= 0 ? (minRndNumber = 1) : null;
-  maxRndNumber >1000 ? (maxRndNumber = 1000) : null;
-
-  //arrLen must be equal or greater than the quantity of numbers available inside the range, if not, then, the arrLen (array length) is limited to the qty of numbers available in the range ------
-  const limit = Math.floor(Math.abs(maxRndNumber - minRndNumber) + 1);
-
-  // console.log({ limit });
-
-  arrLen > limit ? (arrLen = limit) : null;
-
-  for (let i = 0; i < arrLen; i++) {
-    let rnd = randomNumberGenerator(maxRndNumber, minRndNumber);
-
-    //do not repeate rnd number
-    while (randomNumbersArray.includes(rnd)) {
-      rnd = randomNumberGenerator(maxRndNumber, minRndNumber);
-    }
-    randomNumbersArray.push(rnd);
+//------ Fisher-Yates shuffle: every permutation is equally likely; the input is not mutated ------
+export function shuffle<T>(arr: readonly T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-
-  return randomNumbersArray;
+  return a;
 }
 
+//------ Array of NON-repeated random numbers between min and max, with length arrLen ------
+// The whole range is shuffled and the first arrLen items are taken: no while loop and
+// uniform probability (extremes included). If the range holds fewer than arrLen numbers,
+// only the available ones are returned.
+export function rndNumArrayGen(arrLen = 10, max = 10, min = 1): number[] {
+  const lo = Math.max(1, min);
+  const hi = Math.min(1000, max);
+  const pool = Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i);
+  return shuffle(pool).slice(0, arrLen);
+}
+
+//------ Difficulty name for a given level ------
 export const rangeLevelFn = (
   level: number
 ):
@@ -64,28 +50,10 @@ export const rangeLevelFn = (
   if (level <= 750) return 'Hard';
   if (level > 750) return 'Hardest';
 };
-//------------------------------
-export function localStoredInfo(
-  ls_key: string,
-  message: string = 'Your last info stored is:'
-): {
-  storedInfo: string;
-  infoMsg: string;
-} | null {
-  const storedInfo = window.localStorage.getItem(ls_key);
 
-  if (storedInfo !== undefined && storedInfo) {
-    const infoMsg = `${message}: ${storedInfo}`;
-
-    //refactor to include a callback function
-    // const infoMsg = `Your last info stored was: ${storedInfo} : ${rangeLevelFn(
-    //   +storedInfo
-    // )}`    ;
-
-    console.warn(infoMsg);
-
-    return { storedInfo: storedInfo, infoMsg: infoMsg };
-  } else {
-    return null;
-  }
+//------ Last level played, validated ------
+// Use as useState(readStoredLevel) (pass the function, do not call it): React runs it only once.
+export function readStoredLevel(fallback = LEVEL_MIN): number {
+  const n = Number(localStorage.getItem('lastLevelPlayed'));
+  return Number.isFinite(n) && n >= LEVEL_MIN && n <= LEVEL_MAX ? n : fallback;
 }
