@@ -1,18 +1,18 @@
 /**
- * Tipos compartidos del juego.
- * Separamos "lo que devuelve la API" (PokemonApiType) de "lo que usa la UI" (CardType):
- * la UI solo conoce CardType y no depende de la forma del JSON de PokeAPI.
+ * Shared game types.
+ * "What the API returns" (PokemonApiType) is kept apart from "what the UI uses" (CardType):
+ * the UI only knows CardType and does not depend on the shape of the PokeAPI JSON.
  */
 
-/** Carta del juego: un Pokémon ya listo para pintar. */
+/** Game card: a Pokemon ready to be rendered. */
 export type CardType = {
-  id: number; // la API devuelve número, no string
+  id: number; // the API returns a number, not a string
   name: string;
   img: string; // sprites.other['official-artwork'].front_default
-  anim: string; // clase de animación fija por carta
+  anim: string; // animation class, fixed per card
 };
 
-/** Subconjunto de la respuesta de https://pokeapi.co/api/v2/pokemon/{id} que usamos. */
+/** Subset of the https://pokeapi.co/api/v2/pokemon/{id} response that we use. */
 export type PokemonApiType = {
   id: number;
   name: string;
