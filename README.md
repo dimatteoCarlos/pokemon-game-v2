@@ -2,6 +2,21 @@
 
 Drag and Drop Pokemon game - in react with typescript and without external DnD library, using pokemon api data fetching.  Enjoy it!!
 
+## Scripts
+
+- `npm run dev` - start the dev server
+- `npm run build` - type-check and build for production
+- `npm run lint` - run ESLint
+- `npm test` - run the unit tests (Vitest)
+
+## How it plays
+
+Drag each Pokemon onto its name. On touch screens or with the keyboard, select a card (tap / Enter) and then select its name. The slider sets the difficulty (the highest Pokedex id the game can pick from).
+
+## Credits
+
+The 2026 refactor (game state derived from React state, cancellable data fetching, touch and keyboard support, responsive layout and tests) was developed with the assistance of [Claude Code](https://claude.com/claude-code) by Anthropic.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
