@@ -4,7 +4,7 @@ const Footer = (): JSX.Element => {
   return (
     <footer className='footer'>
       <div className='copy-right'>
-        Copyright &copy; 2024 CADR &trade; Educational purposes
+        Copyright &copy; {new Date().getFullYear()} CADR &trade; Educational purposes
       </div>
     </footer>
   );

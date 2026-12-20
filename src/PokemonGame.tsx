@@ -170,7 +170,7 @@ function PokemonGame() {
           })}
         </div>
 
-        <Title title={subTitle} />
+        <Title title={subTitle} as='h2' />
 
         <div className='droppable__elements__container'>
           {targets.map((c) => {
