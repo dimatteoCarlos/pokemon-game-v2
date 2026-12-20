@@ -4,7 +4,8 @@ import RangeInputSlider from './components/range-input-slider/RangeInputSlider';
 import GameOver from './components/game-over/GameOver';
 import FeedbackMsg from './components/feedback-message/FeedbackMessage.tsx';
 import { rndNumArrayGen } from './utilities/utilities.ts';
-import { rangeLevelFn } from './utilities/utilities.ts';
+import { rangeLevelFn, LEVEL_MIN } from './utilities/utilities.ts';
+import { useDebouncedValue } from './hooks/useDebouncedValue.ts';
 import './styles/pokemon-game.css';
 import Footer from './components/footer/Footer.tsx';
 import './styles/animations.css';
@@ -112,7 +113,7 @@ function PokemonGame() {
 
   const [isGameover, setIsGameover] = useState<boolean>(false);
 
-  const [debounceInputLevel, setDebounceInputLevel] = useState(level);
+  const debouncedLevel = useDebouncedValue(level);
 
   //variable-------------------------
 
@@ -173,7 +174,7 @@ function PokemonGame() {
   useEffect(() => {
     //generate a random numbers array---
 
-    const randomNumbersArray = rndNumArrayGen(CARDS, level, MINCARD);
+    const randomNumbersArray = rndNumArrayGen(CARDS, debouncedLevel, MINCARD);
     const arrayLen = randomNumbersArray.length;
 
     //fetch function------------------------
@@ -231,7 +232,7 @@ function PokemonGame() {
 
       getPokemonData(url);
     }
-  }, [debounceInputLevel]);
+  }, [debouncedLevel]);
 
   //Render zone **********************
   return (
@@ -245,8 +246,7 @@ function PokemonGame() {
           <RangeInputSlider
             level={level}
             setLevel={setLevel}
-            setDebounceInputLevel={setDebounceInputLevel}
-            min={CARDS}
+            min={LEVEL_MIN}
             max={MAXCARD}
             step={STEP}
           />
